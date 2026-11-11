@@ -6,6 +6,6 @@
 """Loss evaluation, optimizer ownership, and loss configurations."""
 
 from .loss import LossManager
-from .loss_cfg import DistillationLossCfg, LossesCfg, SupervisedLossCfg
+from .loss_cfg import DistillationLossCfg, LossesCfg, SupervisedLossCfg, RegularizationLossCfg
 
-__all__ = ["DistillationLossCfg", "LossManager", "LossesCfg", "SupervisedLossCfg"]
+__all__ = ["RegularizationLossCfg", "DistillationLossCfg", "LossManager", "LossesCfg", "SupervisedLossCfg"]

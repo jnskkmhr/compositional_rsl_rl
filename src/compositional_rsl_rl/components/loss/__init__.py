@@ -5,6 +5,6 @@
 
 """Reusable stateless supervised criteria."""
 
-from .loss import cosine_distance
+from .loss import cosine_distance, gaussian_kl
 
-__all__ = ["cosine_distance"]
+__all__ = ["cosine_distance", "gaussian_kl"]

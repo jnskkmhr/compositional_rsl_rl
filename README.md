@@ -1047,3 +1047,30 @@ SuperMimic owns actor/world-model normalization and fixed Gaussian collection no
 set `actor.distribution_cfg=None`. Trainable terms cannot be shared across its three
 optimizers. The task supplies differentiable rewards and physical state coordinates.
 Distributed batches are global and must divide evenly across ranks; replay stays local.
+
+
+### VAE teacher and temporal student
+
+`components.network.VAEEncoderNetworkCfg` emits concatenated mean/log variance.
+Compose a `GaussianLatentNetworkCfg(sample=False)` term into the actor and a separate
+`sample=True` term into a reconstruction decoder. The actor stays deterministic
+before its action distribution, including during PPO updates; only the reconstruction
+branch samples. Frozen/evaluation terms use the mean.
+
+Use `RegularizationLossCfg(prediction="encoder", trains=["encoder"],
+loss_fn="compositional_rsl_rl.components.loss:gaussian_kl", weight=0.01)` for KL
+regularization and an ordinary supervised loss for reconstruction. Unary regularizers
+receive only the prediction tensor; existing prediction/target losses are unchanged.
+
+`TCNNetworkCfg` consumes one `[batch, history, channels]` observation, oldest frame
+first. Its causal residual convolutions, per-frame projection and learned temporal
+readout produce a vector that can feed an actor. `hidden_dims`, `kernel_size` and
+`dilations` configure the temporal blocks. No simulator imports or persistent hidden
+state are involved. The ordinary graph exporters flatten the history input.
+
+For student PPO, declare two `DistillationLossCfg` terms: actor means against a
+fully frozen teacher actor, and TCN features against the frozen teacher latent.
+List both the student actor and TCN in the action loss's `trains`; list only the
+TCN in the feature loss. Existing runner-level loss schedules can ramp imitation
+and PPO weights independently. Full checkpoints include frozen teachers; set
+`pretrained_cfg=None` when restoring them without the original teacher files.

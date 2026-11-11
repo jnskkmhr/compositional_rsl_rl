@@ -8,15 +8,27 @@
 from .attention_map import AttentionMapEncoder, AttentionMapNetwork
 from .network_cfg import (
     AttentionMapNetworkCfg,
+    GaussianLatentNetworkCfg,
     PointNetNetworkCfg,
     ResidualNetworkCfg,
+    TCNNetworkCfg,
     TransformerNetworkCfg,
+    VAEEncoderNetworkCfg,
 )
 from .pointnet import PointNetEncoder, PointNetNetwork
 from .residual import LinearNetwork, ResidualNetwork
+from .tcn import TCNEncoder, TCNNetwork
 from .transformer import TransformerEncoder, TransformerNetwork
+from .vae import GaussianLatentNetwork, VAEEncoderNetwork
 
 __all__ = [
+    "VAEEncoderNetwork",
+    "GaussianLatentNetwork",
+    "TCNNetwork",
+    "TCNEncoder",
+    "VAEEncoderNetworkCfg",
+    "GaussianLatentNetworkCfg",
+    "TCNNetworkCfg",
     "AttentionMapEncoder",
     "AttentionMapNetwork",
     "AttentionMapNetworkCfg",

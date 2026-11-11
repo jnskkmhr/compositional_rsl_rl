@@ -60,3 +60,29 @@ class ResidualNetworkCfg(MLPNetworkCfg):
     num_ensembles: int = 1
     hidden_dims: list[int] = field(default_factory=list)
     activation: str = "relu"
+
+
+@dataclass(kw_only=True)
+class VAEEncoderNetworkCfg(MLPNetworkCfg):
+    """Output concatenated mean/log variance; set output_dim=2 * latent_dim."""
+
+    class_name: str = "compositional_rsl_rl.components.network:VAEEncoderNetwork"
+
+
+@dataclass(kw_only=True)
+class GaussianLatentNetworkCfg(MLPNetworkCfg):
+    """Parameter-free VAE mean, or a sample only during training."""
+
+    class_name: str = "compositional_rsl_rl.components.network:GaussianLatentNetwork"
+    hidden_dims: list[int] = field(default_factory=list)
+    sample: bool = False
+
+
+@dataclass(kw_only=True)
+class TCNNetworkCfg(MLPNetworkCfg):
+    """Oldest-first history encoded by causal residual convolutions."""
+
+    class_name: str = "compositional_rsl_rl.components.network:TCNNetwork"
+    hidden_dims: list[int] = field(default_factory=lambda: [256, 128])
+    kernel_size: int = 3
+    dilations: list[int] | None = None

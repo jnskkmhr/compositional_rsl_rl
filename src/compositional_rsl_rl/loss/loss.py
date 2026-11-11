@@ -50,7 +50,9 @@ class LossManager:
             trains = term.pop("trains")
             prediction = term.pop("prediction")
             target = term.pop("target")
-            if prediction not in networks.terms or target not in obs_keys | set(networks.terms):
+            if prediction not in networks.terms or (
+                target is not None and target not in obs_keys | set(networks.terms)
+            ):
                 raise ValueError(f"Loss '{name}' has an unknown prediction or target.")
             if not trains or len(set(trains)) != len(trains):
                 raise ValueError(f"Loss '{name}' requires a nonempty, unique trains list.")
@@ -73,6 +75,8 @@ class LossManager:
                 ):
                     raise ValueError(f"Loss '{name}' {key} must contain unique nonnegative integer indices.")
                 indices[key] = list(selection) if selection is not None else None
+            if target is None and indices["target_indices"] is not None:
+                raise ValueError("Regularization losses have no target_indices.")
             mode = term.pop("optimizer", "joint")
             learning_rate = term.pop("learning_rate", None)
             if mode not in (*joint_phases, "separate"):
@@ -145,19 +149,24 @@ class LossManager:
             if phase != "joint" and term["mode"] != phase:
                 continue
             prediction = self._predict(term["prediction"], batch, term["trains"])
-            if term["target"] not in observations:
-                with torch.no_grad():
-                    target = self._predict(term["target"], batch, set())
-            else:
-                target = observations[term["target"]]
-                if masks is not None:
-                    target = unpad_trajectories(target, masks)
-            target = target.detach()
             prediction = self._select(prediction, term["prediction_indices"], name, "prediction")
-            target = self._select(target, term["target_indices"], name, "target")
-            if prediction.shape != target.shape:
-                raise ValueError(f"Loss '{name}' prediction {prediction.shape} and target {target.shape} must match.")
-            value = term["func"](prediction, target, **term["params"])
+            if term["target"] is None:
+                value = term["func"](prediction, **term["params"])
+            else:
+                if term["target"] not in observations:
+                    with torch.no_grad():
+                        target = self._predict(term["target"], batch, set())
+                else:
+                    target = observations[term["target"]]
+                    if masks is not None:
+                        target = unpad_trajectories(target, masks)
+                target = target.detach()
+                target = self._select(target, term["target_indices"], name, "target")
+                if prediction.shape != target.shape:
+                    raise ValueError(
+                        f"Loss '{name}' prediction {prediction.shape} and target {target.shape} must match."
+                    )
+                value = term["func"](prediction, target, **term["params"])
             if not isinstance(value, torch.Tensor) or value.ndim != 0 or not torch.isfinite(value).item():
                 raise ValueError(f"Loss '{name}' must return a finite scalar tensor.")
             if not value.requires_grad:

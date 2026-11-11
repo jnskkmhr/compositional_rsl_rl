@@ -45,3 +45,11 @@ class DistillationLossCfg(SupervisedLossCfg):
 @dataclass(kw_only=True)
 class LossesCfg:
     """Extend with named SupervisedLossCfg fields; None disables a term."""
+
+
+@dataclass(kw_only=True)
+class RegularizationLossCfg(SupervisedLossCfg):
+    """Apply a stateless unary criterion to a network output, without a target."""
+
+    target: None = None
+    loss_fn: str | Callable
