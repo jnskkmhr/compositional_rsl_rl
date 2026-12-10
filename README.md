@@ -1063,8 +1063,8 @@ regularization and an ordinary supervised loss for reconstruction. Unary regular
 receive only the prediction tensor; existing prediction/target losses are unchanged.
 
 `TCNNetworkCfg` consumes one `[batch, history, channels]` observation, oldest frame
-first. Its causal residual convolutions, per-frame projection and learned temporal
-readout produce a vector that can feed an actor. `hidden_dims`, `kernel_size` and
+first. Its causal residual convolutions, per-frame projection and linear feature
+layer over all frames produce a vector that can feed an actor. `hidden_dims`, `kernel_size` and
 `dilations` configure the temporal blocks. No simulator imports or persistent hidden
 state are involved. The ordinary graph exporters flatten the history input.
 

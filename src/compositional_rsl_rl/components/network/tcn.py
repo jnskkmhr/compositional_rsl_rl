@@ -34,9 +34,9 @@ class _CausalBlock(nn.Module):
 class TCNEncoder(nn.Module):
     """Encode oldest-to-newest frames with causal residual convolutions and temporal pooling.
 
-    All frame outputs are projected and flattened into a learned linear readout (not
-    just the final frame). The readout has no activation, so the feature can match an
-    unbounded target such as a teacher latent mean.
+    All frame outputs are projected, flattened and mapped by a linear layer to the
+    feature (not just the final frame). That layer has no activation, so the feature
+    can match an unbounded target such as a teacher latent mean.
     """
 
     def __init__(
@@ -49,7 +49,7 @@ class TCNEncoder(nn.Module):
         dilations: list[int] | tuple[int, ...],
         activation: str,
     ) -> None:
-        """Construct causal blocks and the learned readout over all frames."""
+        """Construct causal blocks and the linear feature layer over all frames."""
         super().__init__()
         self.history_length = history_length
         self.input_dim = input_dim
@@ -60,13 +60,13 @@ class TCNEncoder(nn.Module):
             width = hidden
         self.blocks = nn.Sequential(*layers)
         self.projection = nn.Linear(width, output_dim)
-        self.readout = nn.Linear(history_length * output_dim, output_dim)
+        self.feature = nn.Linear(history_length * output_dim, output_dim)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         shape = list(x.shape[:-1]) + [-1]
         frames = x.reshape(-1, self.history_length, self.input_dim)
-        features = self.projection(self.blocks(frames)).flatten(start_dim=1)
-        return self.readout(features).reshape(shape)
+        projected = self.projection(self.blocks(frames)).flatten(start_dim=1)
+        return self.feature(projected).reshape(shape)
 
 
 class TCNNetwork(MLPModel):
