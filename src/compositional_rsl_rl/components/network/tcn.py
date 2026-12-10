@@ -34,8 +34,9 @@ class _CausalBlock(nn.Module):
 class TCNEncoder(nn.Module):
     """Encode oldest-to-newest frames with causal residual convolutions and temporal pooling.
 
-    All frame outputs are projected and flattened into a learned readout, matching
-    the original teacher/student implementation (not just the final frame).
+    All frame outputs are projected and flattened into a learned linear readout (not
+    just the final frame). The readout has no activation, so the feature can match an
+    unbounded target such as a teacher latent mean.
     """
 
     def __init__(
@@ -59,9 +60,7 @@ class TCNEncoder(nn.Module):
             width = hidden
         self.blocks = nn.Sequential(*layers)
         self.projection = nn.Linear(width, output_dim)
-        self.readout = nn.Sequential(
-            nn.Linear(history_length * output_dim, output_dim), resolve_nn_activation(activation)
-        )
+        self.readout = nn.Linear(history_length * output_dim, output_dim)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         shape = list(x.shape[:-1]) + [-1]
